@@ -139,6 +139,43 @@
                 border: 4px solid var(--fg-color);
                 border-radius: 8px;
             }
+            #until {
+                -webkit-touch-callout: none;
+                -webkit-user-select: none;
+                user-select: none;
+            }
+            #settings {
+                display: none;
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                left: 0;
+                right: 0;
+                z-index: 10;
+                background: var(--bg-color);
+                flex-direction: column;
+                align-items: center;
+                justify-content: space-around;
+            }
+            .settings-open #settings {
+                display: flex;
+            }
+            #settings label {
+                font-size: 4vh;
+            }
+            #until-input {
+                font: inherit;
+                font-size: 8vh;
+                color: var(--fg-color);
+                background: transparent;
+                color-scheme: dark;
+                border: 0;
+                text-align: center;
+            }
+            #settings-buttons {
+                display: flex;
+                gap: 4vh;
+            }
             #splash {
                 position: fixed;
                 top: 0;
@@ -185,7 +222,15 @@
             </span>
             <div id="controls">
                 <span id="do-25" class="control">&darr;25:00</span>
-                <span id="until-2143" class="control">&rarr;21:43</span>
+                <span id="until" class="control"></span>
+            </div>
+            <div id="settings">
+                <label for="until-input">End time (hold &rarr; button)</label>
+                <input id="until-input" type="time" />
+                <div id="settings-buttons">
+                    <span id="settings-cancel" class="control">Cancel</span>
+                    <span id="settings-save" class="control">Save</span>
+                </div>
             </div>
             <div id="cover"></div>
         </div>
@@ -296,10 +341,38 @@
                 };
                 uiUpdate();
                 window.setInterval(uiUpdate, 50);
+                const UNTIL_KEY = "untilTime";
+                const UNTIL_DEFAULT = "21:43";
+                const untilButton = document.getElementById("until");
+                const untilInput = document.getElementById("until-input");
+                const loadUntil = () => {
+                    try {
+                        const v = localStorage.getItem(UNTIL_KEY);
+                        if (/^\d{2}:\d{2}$/.test(v)) return v;
+                    } catch (err) {}
+                    return UNTIL_DEFAULT;
+                };
+                const saveUntil = (v) => {
+                    try {
+                        localStorage.setItem(UNTIL_KEY, v);
+                    } catch (err) {}
+                };
+                let untilTime = loadUntil();
+                const renderUntil = () => {
+                    untilButton.innerHTML = "&rarr;" + untilTime;
+                };
+                renderUntil();
+
+                let longPressed = false;
                 const startWith = (id, fn) => {
                     document
                         .getElementById(id)
                         .addEventListener("click", async () => {
+                            if (longPressed) {
+                                // click that follows a long press
+                                longPressed = false;
+                                return;
+                            }
                             fn();
                             countdownText.innerHTML = timing.endTimeString();
                             uiUpdate();
@@ -308,7 +381,45 @@
                 };
 
                 startWith("do-25", () => timing.setMinutesFromNow(25));
-                startWith("until-2143", () => timing.setEndTime(21, 43));
+                startWith("until", () => {
+                    const [h, m] = untilTime.split(":").map(Number);
+                    timing.setEndTime(h, m);
+                });
+
+                // Long press on the "until" button opens the settings
+                let pressTimer = null;
+                untilButton.addEventListener("pointerdown", () => {
+                    longPressed = false;
+                    clearTimeout(pressTimer);
+                    pressTimer = setTimeout(() => {
+                        longPressed = true;
+                        untilInput.value = untilTime;
+                        document.body.classList.add("settings-open");
+                    }, 500);
+                });
+                ["pointerup", "pointerleave", "pointercancel"].forEach((e) =>
+                    untilButton.addEventListener(e, () =>
+                        clearTimeout(pressTimer),
+                    ),
+                );
+                untilButton.addEventListener("contextmenu", (e) =>
+                    e.preventDefault(),
+                );
+                document
+                    .getElementById("settings-cancel")
+                    .addEventListener("click", () => {
+                        document.body.classList.remove("settings-open");
+                    });
+                document
+                    .getElementById("settings-save")
+                    .addEventListener("click", () => {
+                        if (/^\d{2}:\d{2}$/.test(untilInput.value)) {
+                            untilTime = untilInput.value;
+                            saveUntil(untilTime);
+                            renderUntil();
+                        }
+                        document.body.classList.remove("settings-open");
+                    });
 
                 document
                     .getElementById("content")

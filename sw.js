@@ -1,4 +1,5 @@
 //The code below belongs in a service worker
+// Bump this version whenever index.html changes, so the installed app re-caches: v2
 
 const CACHE_NAME = "resource-cache";
 const PRECACHE_ASSETS = [
