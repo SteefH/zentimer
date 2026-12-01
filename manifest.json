@@ -2,8 +2,8 @@
   "name": "Zen Timer",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "start_url": "https://zentimer.steeffie.net",
-  "scope": "https://zentimer.steeffie.net",
+  "start_url": "./",
+  "scope": "./",
   "theme_color": "#000000",
   "icons": [
     {
