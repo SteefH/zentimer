@@ -160,9 +160,6 @@
             .settings-open #settings {
                 display: flex;
             }
-            #settings label {
-                font-size: 4vh;
-            }
             #until-input {
                 font: inherit;
                 font-size: 8vh;
@@ -238,11 +235,17 @@
                 <span id="until" class="control"></span>
             </div>
             <div id="settings">
-                <label for="until-input">End time (hold &rarr; button)</label>
-                <input id="until-input" type="time" />
+                <input id="until-input" type="time" aria-label="End time" />
                 <div id="settings-buttons">
-                    <span id="settings-cancel" class="control">Cancel</span>
-                    <span id="settings-save" class="control">Save</span>
+                    <span
+                        id="settings-cancel"
+                        class="control"
+                        aria-label="Cancel"
+                        >&#10005;&#xFE0E;</span
+                    >
+                    <span id="settings-save" class="control" aria-label="Save"
+                        >&#10003;&#xFE0E;</span
+                    >
                 </div>
             </div>
             <div id="lock-dot"></div>
