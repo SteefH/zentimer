@@ -368,7 +368,7 @@
                     document
                         .getElementById(id)
                         .addEventListener("click", async () => {
-                            if (longPressed) {
+                            if (id === "until" && longPressed) {
                                 // click that follows a long press
                                 longPressed = false;
                                 return;
