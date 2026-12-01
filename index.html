@@ -284,7 +284,8 @@
                     const isRunning = () => endTime && endTime > Date.now();
                     const self = {
                         setMinutesFromNow: (count) => {
-                            startTime = Date.now();
+                            // whole seconds, so ticks line up with the end
+                            startTime = Math.floor(Date.now() / 1000) * 1000;
                             endTime = startTime + count * MINUTE;
                             endTimeString = timeString(new Date(endTime));
                             startTimeString = timeString(new Date(startTime));
@@ -356,8 +357,14 @@
                         remainingMinutes.innerText = timing.remainingMinutes();
                     }
                 };
-                uiUpdate();
-                window.setInterval(uiUpdate, 50);
+                // Tick once per second, right after each wall-clock second
+                // boundary. Timer end times are whole seconds, so the
+                // countdown and the ended state flip exactly on a tick.
+                const tick = () => {
+                    uiUpdate();
+                    window.setTimeout(tick, 1005 - (Date.now() % 1000));
+                };
+                tick();
                 const UNTIL_KEY = "untilTime";
                 const UNTIL_DEFAULT = "21:43";
                 const untilButton = document.getElementById("until");
@@ -472,6 +479,7 @@
 
                 document.addEventListener("visibilitychange", async () => {
                     if (document.visibilityState == "visible") {
+                        uiUpdate();
                         await lockScreen();
                     }
                 });
