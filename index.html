@@ -176,6 +176,19 @@
                 display: flex;
                 gap: 4vh;
             }
+            #lock-dot {
+                display: none;
+                position: absolute;
+                top: 1.5vh;
+                right: 1.5vh;
+                width: 1.2vh;
+                height: 1.2vh;
+                border-radius: 50%;
+                background-color: var(--fg-color);
+            }
+            .no-cover.no-lock #lock-dot {
+                display: block;
+            }
             #splash {
                 position: fixed;
                 top: 0;
@@ -232,6 +245,7 @@
                     <span id="settings-save" class="control">Save</span>
                 </div>
             </div>
+            <div id="lock-dot"></div>
             <div id="cover"></div>
         </div>
         <script>
@@ -367,7 +381,7 @@
                 const startWith = (id, fn) => {
                     document
                         .getElementById(id)
-                        .addEventListener("click", async () => {
+                        .addEventListener("click", () => {
                             if (id === "until" && longPressed) {
                                 // click that follows a long press
                                 longPressed = false;
@@ -376,7 +390,6 @@
                             fn();
                             countdownText.innerHTML = timing.endTimeString();
                             uiUpdate();
-                            await lockScreen();
                         });
                 };
 
@@ -428,19 +441,30 @@
                         uiUpdate();
                     });
 
+                // Holds at most one wake lock. A faint dot (body.no-lock) shows
+                // when the screen may go to sleep.
+                let wakeLock = null;
+                let locking = false;
+                const setLockState = (ok) =>
+                    document.body.classList.toggle("no-lock", !ok);
                 async function lockScreen() {
-                    if (document.body.classList.contains("no-cover")) {
-                        try {
-                            window.currentWakeLock =
-                                await navigator.wakeLock.request();
-                        } catch (err) {
-                            alert(err);
-                        }
+                    if (!document.body.classList.contains("no-cover")) return;
+                    if (locking || (wakeLock && !wakeLock.released)) return;
+                    locking = true;
+                    try {
+                        wakeLock = await navigator.wakeLock.request();
+                        wakeLock.addEventListener("release", () => {
+                            wakeLock = null;
+                            setLockState(false);
+                        });
+                        setLockState(true);
+                    } catch (err) {
+                        wakeLock = null;
+                        setLockState(false);
+                        console.warn("Wake lock failed:", err);
+                    } finally {
+                        locking = false;
                     }
-                }
-
-                async function releaseScreen() {
-                    window.currentWakeLock.release();
                 }
 
                 document.addEventListener("visibilitychange", async () => {
